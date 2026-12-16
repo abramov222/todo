@@ -1,52 +1,68 @@
-<script setup>
-import { ref, watch } from 'vue';
+<script setup lang="ts">
+import { ref, watch } from 'vue'
+import type { Task } from '../types/todo'
 
-const props = defineProps({
-  open: { type: Boolean, default: false },
-  task: { type: Object, default: null },
-});
+const props = withDefaults(
+  defineProps<{
+    open?: boolean
+    task?: Task | null
+  }>(),
+  { open: false, task: null }
+)
 
-const emit = defineEmits(['save', 'close']);
+const emit = defineEmits<{
+  save: [title: string]
+  close: []
+}>()
 
-const dialog = ref(null);
-const input = ref(null);
-const title = ref('');
-const error = ref('');
+const dialog = ref<HTMLDialogElement | null>(null)
+const input = ref<HTMLInputElement | null>(null)
+const title = ref('')
+const error = ref('')
 
 // Нативный <dialog> открывается методом showModal(), поэтому состояние из props синхронизируется вручную
-watch(() => props.open, (isOpen) => {
-  if (isOpen) {
-    title.value = props.task ? props.task.title : '';
-    error.value = '';
-    dialog.value.showModal();
-    input.value.focus();
-  } else if (dialog.value.open) {
-    dialog.value.close();
+watch(
+  () => props.open,
+  (isOpen) => {
+    if (!dialog.value) return
+    if (isOpen) {
+      title.value = props.task ? props.task.title : ''
+      error.value = ''
+      dialog.value.showModal()
+      input.value?.focus()
+    } else if (dialog.value.open) {
+      dialog.value.close()
+    }
   }
-});
+)
 
 watch(title, () => {
-  error.value = '';
-});
+  error.value = ''
+})
 
-function submit() {
-  const value = title.value.trim();
+function submit(): void {
+  const value = title.value.trim()
   if (!value) {
-    error.value = 'Введите название задачи';
-    input.value.focus();
-    return;
+    error.value = 'Введите название задачи'
+    input.value?.focus()
+    return
   }
-  emit('save', value);
+  emit('save', value)
 }
 
-function cancel(event) {
-  event.preventDefault();
-  emit('close');
+function cancel(event: Event): void {
+  event.preventDefault()
+  emit('close')
 }
 </script>
 
 <template>
-  <dialog ref="dialog" class="modal" aria-labelledby="task-dialog-title" @cancel="cancel">
+  <dialog
+    ref="dialog"
+    class="modal"
+    aria-labelledby="task-dialog-title"
+    @cancel="cancel"
+  >
     <form class="modal__form" novalidate @submit.prevent="submit">
       <h2 id="task-dialog-title" class="modal__title">
         {{ task ? 'Редактирование задачи' : 'Новая задача' }}
@@ -65,12 +81,20 @@ function cancel(event) {
           autocomplete="off"
           aria-describedby="task-title-error"
           :aria-invalid="error ? 'true' : undefined"
-        >
+        />
         <p id="task-title-error" class="form-field__error">{{ error }}</p>
       </div>
       <div class="modal__actions">
-        <button type="button" class="button button--secondary" @click="emit('close')">Отмена</button>
-        <button type="submit" class="button button--primary">{{ task ? 'Сохранить' : 'Добавить' }}</button>
+        <button
+          type="button"
+          class="button button--secondary"
+          @click="emit('close')"
+        >
+          Отмена
+        </button>
+        <button type="submit" class="button button--primary">
+          {{ task ? 'Сохранить' : 'Добавить' }}
+        </button>
       </div>
     </form>
   </dialog>

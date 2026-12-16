@@ -1,13 +1,18 @@
-<script setup>
-import { computed } from 'vue';
+<script setup lang="ts">
+import { computed } from 'vue'
+import type { Task } from '../types/todo'
 
-const props = defineProps({
-  task: { type: Object, required: true },
-});
+const props = defineProps<{
+  task: Task
+}>()
 
-const emit = defineEmits(['toggle', 'edit', 'delete']);
+const emit = defineEmits<{
+  toggle: [id: number]
+  edit: [id: number]
+  delete: [id: number]
+}>()
 
-const prefix = computed(() => `task-${props.task.id}`);
+const prefix = computed(() => `task-${props.task.id}`)
 </script>
 
 <template>
@@ -18,8 +23,13 @@ const prefix = computed(() => `task-${props.task.id}`);
       type="checkbox"
       :checked="task.done"
       @change="emit('toggle', task.id)"
+    />
+    <label
+      :id="`${prefix}-title`"
+      class="task__title"
+      :for="`${prefix}-done`"
+      >{{ task.title }}</label
     >
-    <label :id="`${prefix}-title`" class="task__title" :for="`${prefix}-done`">{{ task.title }}</label>
     <div class="task__actions">
       <button
         :id="`${prefix}-edit`"
@@ -29,7 +39,12 @@ const prefix = computed(() => `task-${props.task.id}`);
         @click="emit('edit', task.id)"
       >
         <span class="visually-hidden">Редактировать задачу</span>
-        <svg class="icon-button__icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+        <svg
+          class="icon-button__icon"
+          aria-hidden="true"
+          focusable="false"
+          viewBox="0 0 24 24"
+        >
           <path d="M12 20h9" />
           <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
         </svg>
@@ -42,7 +57,12 @@ const prefix = computed(() => `task-${props.task.id}`);
         @click="emit('delete', task.id)"
       >
         <span class="visually-hidden">Удалить задачу</span>
-        <svg class="icon-button__icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+        <svg
+          class="icon-button__icon"
+          aria-hidden="true"
+          focusable="false"
+          viewBox="0 0 24 24"
+        >
           <path d="M3 6h18" />
           <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
           <path d="M10 11v6M14 11v6" />

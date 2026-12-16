@@ -1,14 +1,19 @@
-<script setup>
-import TodoItem from './TodoItem.vue';
+<script setup lang="ts">
+import TodoItem from './TodoItem.vue'
+import type { Task } from '../types/todo'
 
-defineProps({
-  title: { type: String, required: true },
-  headingId: { type: String, required: true },
-  tasks: { type: Array, required: true },
-  emptyText: { type: String, required: true },
-});
+defineProps<{
+  title: string
+  headingId: string
+  tasks: readonly Task[]
+  emptyText: string
+}>()
 
-const emit = defineEmits(['toggle', 'edit', 'delete']);
+const emit = defineEmits<{
+  toggle: [id: number]
+  edit: [id: number]
+  delete: [id: number]
+}>()
 </script>
 
 <template>

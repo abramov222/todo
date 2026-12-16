@@ -1,42 +1,89 @@
-<script setup>
-import { computed } from 'vue';
-import { RouterLink } from 'vue-router';
-import { useUserStore } from '../stores/user.js';
-import { useTodoStore } from '../stores/todo.js';
+<script setup lang="ts">
+import { computed } from 'vue'
+import { RouterLink } from 'vue-router'
+import { useUserStore } from '../stores/user'
+import { useTodoStore } from '../stores/todo'
 
-const userStore = useUserStore();
-const todoStore = useTodoStore();
+interface StatItem {
+  label: string
+  value: number
+}
 
-const totalTasks = computed(() => todoStore.tasks.length);
-const myTasks = computed(() => todoStore.userTasks.length);
-const progress = computed(() => (myTasks.value ? Math.round((todoStore.doneCount / myTasks.value) * 100) : 0));
+const userStore = useUserStore()
+const todoStore = useTodoStore()
+
+const totalTasks = computed(() => todoStore.tasks.length)
+const myTasks = computed(() => todoStore.userTasks.length)
+const progress = computed(() =>
+  myTasks.value ? Math.round((todoStore.doneCount / myTasks.value) * 100) : 0
+)
 
 const stats = computed(() => {
-  const items = [
+  const items: StatItem[] = [
     { label: 'Аккаунтов в этом браузере', value: userStore.users.length },
-    { label: 'Задач у всех пользователей', value: totalTasks.value },
-  ];
+    { label: 'Задач у всех пользователей', value: totalTasks.value }
+  ]
   if (userStore.isAuthenticated) {
-    items.push({ label: 'Ваших задач', value: myTasks.value });
-    items.push({ label: 'Из них выполнено', value: todoStore.doneCount });
+    items.push({ label: 'Ваших задач', value: myTasks.value })
+    items.push({ label: 'Из них выполнено', value: todoStore.doneCount })
   }
-  return items;
-});
+  return items
+})
 
 const features = [
-  { title: 'Личные списки', text: 'Каждый пользователь видит и меняет только свои задачи. Задачи других аккаунтов в том же браузере скрыты.' },
-  { title: 'Поиск', text: 'Фильтрация по названию прямо во время ввода, отдельно в активных и выполненных задачах.' },
-  { title: 'Две темы', text: 'Светлая и тёмная палитры с контрастом текста не ниже 4.5:1, выбор запоминается.' },
-  { title: 'Клавиатура', text: 'Все действия доступны с клавиатуры, фокус виден, после удаления и закрытия окна он не теряется.' },
-];
+  {
+    title: 'Личные списки',
+    text: 'Каждый пользователь видит и меняет только свои задачи. Задачи других аккаунтов в том же браузере скрыты.'
+  },
+  {
+    title: 'Поиск',
+    text: 'Фильтрация по названию прямо во время ввода, отдельно в активных и выполненных задачах.'
+  },
+  {
+    title: 'Две темы',
+    text: 'Светлая и тёмная палитры с контрастом текста не ниже 4.5:1, выбор запоминается.'
+  },
+  {
+    title: 'Клавиатура',
+    text: 'Все действия доступны с клавиатуры, фокус виден, после удаления и закрытия окна он не теряется.'
+  }
+]
 
 const history = [
-  { lab: 'Лаба №4', title: 'Vanilla JS и Sass', text: 'Разметка, стили на Sass по БЭМ, темы и требования доступности A1–A7.' },
-  { lab: 'Лаба №6', title: 'Vue 3 и Vite', text: 'Интерфейс разбит на компоненты, данные передаются через props и события.' },
-  { lab: 'Лаба №7', title: 'Pinia и Vue Router', text: 'Общее состояние вынесено в сторы, появились страницы, вход и личные задачи.' },
-];
+  {
+    lab: 'Лаба №4',
+    title: 'Vanilla JS и Sass',
+    text: 'Разметка, стили на Sass по БЭМ, темы и требования доступности A1–A7.'
+  },
+  {
+    lab: 'Лаба №6',
+    title: 'Vue 3 и Vite',
+    text: 'Интерфейс разбит на компоненты, данные передаются через props и события.'
+  },
+  {
+    lab: 'Лаба №7',
+    title: 'Pinia и Vue Router',
+    text: 'Общее состояние вынесено в сторы, появились страницы, вход и личные задачи.'
+  },
+  {
+    lab: 'Лаба №9',
+    title: 'TypeScript, ESLint и Prettier',
+    text: 'Код переведён на TypeScript со строгой проверкой, добавлены линтер и единое форматирование.'
+  }
+]
 
-const stack = ['Vue 3', 'Vite', 'Pinia', 'pinia-plugin-persistedstate', 'Vue Router', 'Sass', 'GitHub Pages'];
+const stack = [
+  'Vue 3',
+  'TypeScript',
+  'Vite',
+  'Pinia',
+  'pinia-plugin-persistedstate',
+  'Vue Router',
+  'Sass',
+  'ESLint',
+  'Prettier',
+  'GitHub Pages'
+]
 </script>
 
 <template>
@@ -45,15 +92,21 @@ const stack = ['Vue 3', 'Vite', 'Pinia', 'pinia-plugin-persistedstate', 'Vue Rou
       <p class="about__eyebrow">О приложении</p>
       <h1 id="page-title" class="about__title" tabindex="-1">To-Do List</h1>
       <p class="about__lead">
-        Небольшой список задач, который вырос из учебного макета: сначала обычный JavaScript,
-        затем компоненты Vue, а теперь общее состояние в Pinia, несколько страниц и отдельные списки
-        для разных пользователей.
+        Небольшой список задач, который вырос из учебного макета: сначала
+        обычный JavaScript, затем компоненты Vue, а теперь общее состояние в
+        Pinia, несколько страниц и отдельные списки для разных пользователей.
       </p>
       <RouterLink
         class="button button--primary about__cta"
-        :to="userStore.isAuthenticated ? { name: 'todo' } : { name: 'register' }"
+        :to="
+          userStore.isAuthenticated ? { name: 'todo' } : { name: 'register' }
+        "
       >
-        {{ userStore.isAuthenticated ? 'Перейти к задачам' : 'Создать учебный аккаунт' }}
+        {{
+          userStore.isAuthenticated
+            ? 'Перейти к задачам'
+            : 'Создать учебный аккаунт'
+        }}
       </RouterLink>
     </section>
 
@@ -86,7 +139,11 @@ const stack = ['Vue 3', 'Vite', 'Pinia', 'pinia-plugin-persistedstate', 'Vue Rou
     <section class="about__section" aria-labelledby="features-title">
       <h2 id="features-title" class="about__heading">Возможности</h2>
       <ul class="feature-grid">
-        <li v-for="feature in features" :key="feature.title" class="feature-grid__item">
+        <li
+          v-for="feature in features"
+          :key="feature.title"
+          class="feature-grid__item"
+        >
           <h3 class="feature-grid__title">{{ feature.title }}</h3>
           <p class="feature-grid__text">{{ feature.text }}</p>
         </li>
@@ -107,16 +164,20 @@ const stack = ['Vue 3', 'Vite', 'Pinia', 'pinia-plugin-persistedstate', 'Vue Rou
     <section class="about__section" aria-labelledby="stack-title">
       <h2 id="stack-title" class="about__heading">Технологии</h2>
       <ul class="chips">
-        <li v-for="item in stack" :key="item" class="chips__item">{{ item }}</li>
+        <li v-for="item in stack" :key="item" class="chips__item">
+          {{ item }}
+        </li>
       </ul>
     </section>
 
     <section class="about__section about__note" aria-labelledby="auth-title">
       <h2 id="auth-title" class="about__heading">Про авторизацию</h2>
       <p>
-        Вход здесь учебный: сервера нет, аккаунты и задачи лежат в <code>localStorage</code> этого браузера.
-        Пароль сохраняется в виде хеша, но любой, у кого есть доступ к браузеру, может прочитать или
-        изменить эти данные. Для проверки используйте только вымышленные email и пароли.
+        Вход здесь учебный: сервера нет, аккаунты и задачи лежат в
+        <code>localStorage</code> этого браузера. Пароль сохраняется в виде
+        хеша, но любой, у кого есть доступ к браузеру, может прочитать или
+        изменить эти данные. Для проверки используйте только вымышленные email и
+        пароли.
       </p>
     </section>
   </div>

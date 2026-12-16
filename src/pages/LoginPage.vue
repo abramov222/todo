@@ -1,49 +1,70 @@
-<script setup>
-import { ref, watch } from 'vue';
-import { RouterLink, useRoute, useRouter } from 'vue-router';
-import { useUserStore } from '../stores/user.js';
+<script setup lang="ts">
+import { ref, watch } from 'vue'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
+import type { RouteLocationRaw } from 'vue-router'
+import { useUserStore } from '../stores/user'
 
-const userStore = useUserStore();
-const router = useRouter();
-const route = useRoute();
+const userStore = useUserStore()
+const router = useRouter()
+const route = useRoute()
 
-const registeredEmail = typeof history.state?.registeredEmail === 'string' ? history.state.registeredEmail : '';
-
-const email = ref(registeredEmail);
-const password = ref('');
-const error = ref('');
-const pending = ref(false);
-const emailInput = ref(null);
-
-const notice = registeredEmail ? 'Аккаунт создан. Введите пароль, чтобы войти.' : '';
-
-watch([email, password], () => {
-  error.value = '';
-});
-
-function redirectTarget() {
-  const target = route.query.redirect;
-  if (typeof target === 'string' && target.startsWith('/') && !target.startsWith('//')) return target;
-  return { name: 'todo' };
+function readRegisteredEmail(): string {
+  const state: unknown = window.history.state
+  if (
+    typeof state === 'object' &&
+    state !== null &&
+    'registeredEmail' in state &&
+    typeof state.registeredEmail === 'string'
+  ) {
+    return state.registeredEmail
+  }
+  return ''
 }
 
-async function submit() {
+const registeredEmail = readRegisteredEmail()
+
+const email = ref(registeredEmail)
+const password = ref('')
+const error = ref('')
+const pending = ref(false)
+const emailInput = ref<HTMLInputElement | null>(null)
+
+const notice = registeredEmail
+  ? 'Аккаунт создан. Введите пароль, чтобы войти.'
+  : ''
+
+watch([email, password], () => {
+  error.value = ''
+})
+
+function redirectTarget(): RouteLocationRaw {
+  const target = route.query.redirect
+  if (
+    typeof target === 'string' &&
+    target.startsWith('/') &&
+    !target.startsWith('//')
+  )
+    return target
+  return { name: 'todo' }
+}
+
+async function submit(): Promise<void> {
   if (!email.value.trim() || !password.value) {
-    error.value = 'Введите email и пароль';
-    emailInput.value.focus();
-    return;
+    error.value = 'Введите email и пароль'
+    emailInput.value?.focus()
+    return
   }
 
-  pending.value = true;
-  const ok = await userStore.login(email.value, password.value);
-  pending.value = false;
+  pending.value = true
+  const ok = await userStore.login(email.value, password.value)
+  pending.value = false
 
   if (!ok) {
-    error.value = 'Неверный email или пароль';
-    emailInput.value.focus();
-    return;
+    error.value = 'Неверный email или пароль'
+    emailInput.value?.focus()
+    return
   }
-  router.push(redirectTarget());
+  router.push(redirectTarget())
 }
 </script>
 
@@ -67,7 +88,7 @@ async function submit() {
             required
             aria-describedby="login-error"
             :aria-invalid="error ? 'true' : undefined"
-          >
+          />
         </div>
 
         <div class="form-field">
@@ -82,23 +103,32 @@ async function submit() {
             required
             aria-describedby="login-error"
             :aria-invalid="error ? 'true' : undefined"
-          >
+          />
         </div>
 
-        <p id="login-error" class="form-field__error" role="alert">{{ error }}</p>
+        <p id="login-error" class="form-field__error" role="alert">
+          {{ error }}
+        </p>
 
-        <button type="submit" class="button button--primary button--block" :disabled="pending">
+        <button
+          type="submit"
+          class="button button--primary button--block"
+          :disabled="pending"
+        >
           Войти
         </button>
       </form>
 
       <p class="auth-card__footer">
         Нет аккаунта?
-        <RouterLink class="text-link" :to="{ name: 'register' }">Зарегистрироваться</RouterLink>
+        <RouterLink class="text-link" :to="{ name: 'register' }"
+          >Зарегистрироваться</RouterLink
+        >
       </p>
       <p class="auth-card__hint">
         Авторизация учебная: аккаунты хранятся только в этом браузере.
-        Используйте вымышленный email и пароль, который больше нигде не применяется.
+        Используйте вымышленный email и пароль, который больше нигде не
+        применяется.
       </p>
     </section>
   </div>
