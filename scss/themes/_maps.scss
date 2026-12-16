@@ -12,7 +12,11 @@ $theme-light: (
   on-accent: #ffffff,
   danger: #b42318,
   focus: #4338ca,
-  backdrop: rgba(15, 18, 30, 0.55)
+  backdrop: rgba(15, 18, 30, 0.55),
+  priority-0: #545b6b,
+  priority-1: #1d4ed8,
+  priority-2: #9a3412,
+  priority-3: #b42318
 );
 
 $theme-dark: (
@@ -28,5 +32,9 @@ $theme-dark: (
   on-accent: #13151b,
   danger: #fca5a5,
   focus: #c7d2fe,
-  backdrop: rgba(0, 0, 0, 0.7)
+  backdrop: rgba(0, 0, 0, 0.7),
+  priority-0: #a9afbd,
+  priority-1: #93c5fd,
+  priority-2: #fdba74,
+  priority-3: #fca5a5
 );

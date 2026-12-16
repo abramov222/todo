@@ -12,16 +12,14 @@ interface StatItem {
 const userStore = useUserStore()
 const todoStore = useTodoStore()
 
-const totalTasks = computed(() => todoStore.tasks.length)
-const myTasks = computed(() => todoStore.userTasks.length)
+const myTasks = computed(() => todoStore.tasks.length)
 const progress = computed(() =>
   myTasks.value ? Math.round((todoStore.doneCount / myTasks.value) * 100) : 0
 )
 
 const stats = computed(() => {
   const items: StatItem[] = [
-    { label: 'Аккаунтов в этом браузере', value: userStore.users.length },
-    { label: 'Задач у всех пользователей', value: totalTasks.value }
+    { label: 'Аккаунтов в этом браузере', value: userStore.users.length }
   ]
   if (userStore.isAuthenticated) {
     items.push({ label: 'Ваших задач', value: myTasks.value })
@@ -36,8 +34,12 @@ const features = [
     text: 'Каждый пользователь видит и меняет только свои задачи. Задачи других аккаунтов в том же браузере скрыты.'
   },
   {
-    title: 'Поиск',
-    text: 'Фильтрация по названию прямо во время ввода, отдельно в активных и выполненных задачах.'
+    title: 'Сроки и приоритеты',
+    text: 'У задачи могут быть начало, дедлайн, приоритет от низкого до срочного и метки. Список сортируется по приоритету и срокам.'
+  },
+  {
+    title: 'Вкладки и поиск',
+    text: 'Задачи на сегодня и на текущую неделю по дедлайну, все и выполненные, поиск по названию вместе с фильтром по метке.'
   },
   {
     title: 'Две темы',
@@ -69,6 +71,11 @@ const history = [
     lab: 'Лаба №9',
     title: 'TypeScript, ESLint и Prettier',
     text: 'Код переведён на TypeScript со строгой проверкой, добавлены линтер и единое форматирование.'
+  },
+  {
+    lab: 'Лаба №10',
+    title: 'Архитектура и новые поля',
+    text: 'Правила и сценарии задач отделены от Vue и хранилища, появились даты, приоритеты, метки и вкладки.'
   }
 ]
 
@@ -93,8 +100,9 @@ const stack = [
       <h1 id="page-title" class="about__title" tabindex="-1">To-Do List</h1>
       <p class="about__lead">
         Небольшой список задач, который вырос из учебного макета: сначала
-        обычный JavaScript, затем компоненты Vue, а теперь общее состояние в
-        Pinia, несколько страниц и отдельные списки для разных пользователей.
+        обычный JavaScript, затем компоненты Vue, общее состояние в Pinia и
+        TypeScript, а теперь отдельные от интерфейса правила задач, сроки,
+        приоритеты и метки.
       </p>
       <RouterLink
         class="button button--primary about__cta"

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import TodoItem from './TodoItem.vue'
-import type { Task } from '../types/todo'
+import type { Task } from '../domain/todo'
 
 defineProps<{
   title: string
@@ -10,9 +10,9 @@ defineProps<{
 }>()
 
 const emit = defineEmits<{
-  toggle: [id: number]
-  edit: [id: number]
-  delete: [id: number]
+  toggle: [id: string]
+  edit: [id: string]
+  delete: [id: string]
 }>()
 </script>
 

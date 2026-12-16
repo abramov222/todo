@@ -1,36 +1,87 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import TodoList from '../components/TodoList.vue'
 import SearchBar from '../components/SearchBar.vue'
 import AddTodoModal from '../components/AddTodoModal.vue'
+import TaskTabs from '../components/TaskTabs.vue'
+import type { TabItem } from '../components/TaskTabs.vue'
 import { useTodoStore } from '../stores/todo'
-import type { Task } from '../types/todo'
+import { selectTasks } from '../domain/todoRules'
+import type { TaskView } from '../domain/todoRules'
+import type { Task, TaskErrors, TaskInput } from '../domain/todo'
 
 const todoStore = useTodoStore()
 
+const view = ref<TaskView>('search')
 const query = ref('')
+const tag = ref('')
+const showDoneToday = ref(false)
+const showDoneWeek = ref(false)
+const now = ref(new Date())
 const status = ref('')
 
 const modalOpen = ref(false)
-const editingId = ref<number | null>(null)
+const editingId = ref<string | null>(null)
+const modalErrors = ref<TaskErrors>({})
 const addButton = ref<HTMLButtonElement | null>(null)
 
-const visibleTasks = computed<Task[]>(() => {
-  const search = query.value.trim().toLowerCase()
-  if (!search) return todoStore.userTasks
-  return todoStore.userTasks.filter((task) =>
-    task.title.toLowerCase().includes(search)
-  )
+const clock = window.setInterval(() => {
+  now.value = new Date()
+}, 60_000)
+onBeforeUnmount(() => window.clearInterval(clock))
+
+watch(
+  () => todoStore.tags,
+  (tags) => {
+    if (tag.value && !tags.includes(tag.value)) tag.value = ''
+  }
+)
+
+const VIEWS: TaskView[] = ['search', 'all', 'today', 'week', 'done']
+
+const titles: Record<TaskView, string> = {
+  search: 'Поиск',
+  all: 'Все',
+  today: 'На сегодня',
+  week: 'Грядущие',
+  done: 'Выполненные'
+}
+
+function tasksFor(target: TaskView): Task[] {
+  return selectTasks(todoStore.tasks, target, {
+    now: now.value,
+    query: query.value,
+    tag: tag.value || null,
+    showDone: target === 'today' ? showDoneToday.value : showDoneWeek.value
+  })
+}
+
+const tabs = computed<TabItem[]>(() =>
+  VIEWS.map((id) => ({ id, label: titles[id], count: tasksFor(id).length }))
+)
+
+const visibleTasks = computed(() => tasksFor(view.value))
+
+const emptyText = computed(() => {
+  if (!todoStore.tasks.length) return 'Задач пока нет'
+  switch (view.value) {
+    case 'search':
+      return query.value.trim() || tag.value
+        ? 'Ничего не найдено'
+        : 'Невыполненных задач нет'
+    case 'today':
+      return 'На сегодня задач с дедлайном нет'
+    case 'week':
+      return 'На этой неделе задач с дедлайном нет'
+    case 'done':
+      return 'Выполненных задач нет'
+    default:
+      return 'Задач нет'
+  }
 })
 
-const activeTasks = computed(() =>
-  visibleTasks.value.filter((task) => !task.done)
-)
-const doneTasks = computed(() => visibleTasks.value.filter((task) => task.done))
-const isSearching = computed(() => query.value.trim() !== '')
-
 const summary = computed(() => {
-  const total = todoStore.userTasks.length
+  const total = todoStore.tasks.length
   if (!total) return 'Задач нет'
   return `Выполнено ${todoStore.doneCount} из ${total}`
 })
@@ -53,10 +104,19 @@ async function focusById(id: string | null): Promise<void> {
   target?.focus()
 }
 
-function toggleTask(id: number): void {
+function neighbourOf(id: string): Task | undefined {
+  const ordered = visibleTasks.value
+  const index = ordered.findIndex((task) => task.id === id)
+  return ordered[index + 1] ?? ordered[index - 1]
+}
+
+function toggleTask(id: string): void {
+  const neighbour = neighbourOf(id)
   const task = todoStore.toggleTask(id)
   if (!task) return
-  focusById(`task-${id}-done`)
+  const stillVisible = visibleTasks.value.some((item) => item.id === id)
+  const focusTarget = stillVisible ? task : neighbour
+  focusById(focusTarget ? `task-${focusTarget.id}-done` : null)
   announce(
     task.done
       ? `Задача «${task.title}» выполнена`
@@ -64,19 +124,17 @@ function toggleTask(id: number): void {
   )
 }
 
-function deleteTask(id: number): void {
-  const ordered = [...activeTasks.value, ...doneTasks.value]
-  const index = ordered.findIndex((task) => task.id === id)
-  const neighbour = ordered[index + 1] ?? ordered[index - 1]
-
+function deleteTask(id: string): void {
+  const neighbour = neighbourOf(id)
   const task = todoStore.removeTask(id)
   if (!task) return
   focusById(neighbour ? `task-${neighbour.id}-done` : null)
   announce(`Задача «${task.title}» удалена`)
 }
 
-function openModal(id: number | null = null): void {
+function openModal(id: string | null = null): void {
   editingId.value = id
+  modalErrors.value = {}
   modalOpen.value = true
 }
 
@@ -86,14 +144,21 @@ function closeModal(): void {
   editingId.value = null
 }
 
-function saveTask(title: string): void {
-  if (editingTask.value) {
-    todoStore.renameTask(editingTask.value.id, title)
-    announce(`Задача переименована в «${title}»`)
-  } else {
-    todoStore.addTask(title)
-    announce(`Задача «${title}» добавлена`)
+function saveTask(input: TaskInput): void {
+  const editing = editingTask.value
+  const result = editing
+    ? todoStore.updateTask(editing.id, input)
+    : todoStore.addTask(input)
+
+  if (!result.ok) {
+    modalErrors.value = result.errors
+    return
   }
+  announce(
+    editing
+      ? `Задача «${result.task.title}» сохранена`
+      : `Задача «${result.task.title}» добавлена`
+  )
   closeModal()
 }
 </script>
@@ -105,8 +170,7 @@ function saveTask(title: string): void {
       <p class="header__subtitle">{{ summary }}</p>
     </div>
 
-    <div class="toolbar">
-      <SearchBar v-model="query" />
+    <div class="toolbar toolbar--end">
       <button
         ref="addButton"
         type="button"
@@ -125,31 +189,62 @@ function saveTask(title: string): void {
       </button>
     </div>
 
-    <TodoList
-      title="Активные"
-      heading-id="active-heading"
-      :tasks="activeTasks"
-      :empty-text="isSearching ? 'Ничего не найдено' : 'Активных задач нет'"
-      @toggle="toggleTask"
-      @edit="openModal"
-      @delete="deleteTask"
-    />
+    <TaskTabs v-model="view" :tabs="tabs" panel-id="tasks-panel" />
 
-    <TodoList
-      title="Выполненные"
-      heading-id="done-heading"
-      :tasks="doneTasks"
-      :empty-text="isSearching ? 'Ничего не найдено' : 'Выполненных задач нет'"
-      @toggle="toggleTask"
-      @edit="openModal"
-      @delete="deleteTask"
-    />
+    <div
+      id="tasks-panel"
+      class="tasks-panel"
+      role="tabpanel"
+      :aria-labelledby="`tab-${view}`"
+    >
+      <div v-if="view === 'search'" class="toolbar">
+        <SearchBar v-model="query" />
+        <div class="filter">
+          <label class="filter__label" for="tag-filter">Метка</label>
+          <select id="tag-filter" v-model="tag" class="filter__select">
+            <option value="">Все метки</option>
+            <option v-for="item in todoStore.tags" :key="item" :value="item">
+              {{ item }}
+            </option>
+          </select>
+        </div>
+      </div>
+
+      <label v-if="view === 'today'" class="checkbox-field">
+        <input
+          v-model="showDoneToday"
+          class="checkbox-field__input"
+          type="checkbox"
+        />
+        Показать выполненные
+      </label>
+
+      <label v-if="view === 'week'" class="checkbox-field">
+        <input
+          v-model="showDoneWeek"
+          class="checkbox-field__input"
+          type="checkbox"
+        />
+        Показать выполненные
+      </label>
+
+      <TodoList
+        :title="titles[view]"
+        heading-id="tasks-heading"
+        :tasks="visibleTasks"
+        :empty-text="emptyText"
+        @toggle="toggleTask"
+        @edit="openModal"
+        @delete="deleteTask"
+      />
+    </div>
 
     <p class="visually-hidden" role="status" aria-live="polite">{{ status }}</p>
 
     <AddTodoModal
       :open="modalOpen"
       :task="editingTask"
+      :save-errors="modalErrors"
       @save="saveTask"
       @close="closeModal"
     />

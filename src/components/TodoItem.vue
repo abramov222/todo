@@ -1,18 +1,21 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { Task } from '../types/todo'
+import { PRIORITY_LABELS } from '../domain/todo'
+import type { Task } from '../domain/todo'
+import { formatDateTime } from '../utils/dates'
 
 const props = defineProps<{
   task: Task
 }>()
 
 const emit = defineEmits<{
-  toggle: [id: number]
-  edit: [id: number]
-  delete: [id: number]
+  toggle: [id: string]
+  edit: [id: string]
+  delete: [id: string]
 }>()
 
 const prefix = computed(() => `task-${props.task.id}`)
+const priorityLabel = computed(() => PRIORITY_LABELS[props.task.priority])
 </script>
 
 <template>
@@ -22,14 +25,41 @@ const prefix = computed(() => `task-${props.task.id}`)
       class="task__checkbox"
       type="checkbox"
       :checked="task.done"
+      :aria-describedby="`${prefix}-meta`"
       @change="emit('toggle', task.id)"
     />
-    <label
-      :id="`${prefix}-title`"
-      class="task__title"
-      :for="`${prefix}-done`"
-      >{{ task.title }}</label
-    >
+    <div class="task__body">
+      <label
+        :id="`${prefix}-title`"
+        class="task__title"
+        :for="`${prefix}-done`"
+        >{{ task.title }}</label
+      >
+      <div :id="`${prefix}-meta`" class="task__meta">
+        <span class="priority" :class="`priority--${task.priority}`">
+          <span class="visually-hidden">Приоритет:</span>
+          {{ priorityLabel }}
+        </span>
+        <span v-if="task.dueDate" class="task__date">
+          Дедлайн:
+          <time :datetime="task.dueDate">{{
+            formatDateTime(task.dueDate)
+          }}</time>
+        </span>
+        <span v-if="task.startDate" class="task__date">
+          Начало:
+          <time :datetime="task.startDate">{{
+            formatDateTime(task.startDate)
+          }}</time>
+        </span>
+        <span v-if="task.tags.length" class="visually-hidden">Метки:</span>
+        <ul v-if="task.tags.length" class="task__tags">
+          <li v-for="tag in task.tags" :key="tag" class="task__tag">
+            {{ tag }}
+          </li>
+        </ul>
+      </div>
+    </div>
     <div class="task__actions">
       <button
         :id="`${prefix}-edit`"

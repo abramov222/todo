@@ -24,12 +24,40 @@
     cursor: pointer;
   }
 
-  &__title {
+  &__body {
+    display: flex;
+    flex-direction: column;
     flex-grow: 1;
+    gap: rem(6px);
     min-width: 0;
     padding: rem(8px) 0;
+  }
+
+  &__title {
     overflow-wrap: anywhere;
     cursor: pointer;
+  }
+
+  &__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: rem(6px) rem(12px);
+    color: var(--color-text-muted);
+    font-size: rem(13px);
+  }
+
+  &__tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: rem(6px);
+  }
+
+  &__tag {
+    padding: rem(1px) rem(8px);
+    border-radius: rem(12px);
+    background-color: var(--color-surface-hover);
+    color: var(--color-text);
   }
 
   &__actions {

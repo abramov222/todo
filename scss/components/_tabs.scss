@@ -1,0 +1,91 @@
+@use '../utils' as *;
+
+.tabs {
+  display: flex;
+  gap: rem(4px);
+  overflow-x: auto;
+  padding: rem(4px);
+  border-radius: $radius-md;
+  background-color: var(--color-surface);
+  box-shadow: $shadow-card;
+
+  &__tab {
+    @include focus-ring(-3px);
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: rem(6px);
+    min-height: $control-height;
+    padding: 0 rem(14px);
+    border: 2px solid transparent;
+    border-radius: $radius-sm;
+    background: none;
+    color: var(--color-text-muted);
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color $transition-fast;
+
+    &:hover {
+      background-color: var(--color-surface-hover);
+      color: var(--color-text);
+    }
+
+    &[aria-selected='true'] {
+      border-color: var(--color-accent);
+      color: var(--color-text);
+    }
+  }
+
+  &__count {
+    min-width: rem(24px);
+    padding: 0 rem(6px);
+    border-radius: rem(12px);
+    background-color: var(--color-surface-hover);
+    font-size: rem(13px);
+    text-align: center;
+  }
+}
+
+.tasks-panel {
+  display: flex;
+  flex-direction: column;
+  gap: rem(16px);
+}
+
+.filter {
+  display: flex;
+  align-items: center;
+  gap: rem(8px);
+
+  &__label {
+    font-weight: 600;
+  }
+
+  &__select {
+    @include focus-ring(1px);
+    flex-grow: 1;
+    min-width: rem(150px);
+    min-height: $control-height;
+    padding: 0 rem(10px);
+    border: 2px solid var(--color-border);
+    border-radius: $radius-md;
+    background-color: var(--color-surface);
+  }
+}
+
+.checkbox-field {
+  display: inline-flex;
+  align-items: center;
+  gap: rem(10px);
+  align-self: flex-start;
+  min-height: $control-height;
+  cursor: pointer;
+
+  &__input {
+    @include focus-ring;
+    width: rem(22px);
+    height: rem(22px);
+    accent-color: var(--color-accent);
+    cursor: pointer;
+  }
+}
