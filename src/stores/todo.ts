@@ -1,96 +1,78 @@
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { defineStore } from 'pinia'
 import { useUserStore } from './user'
-import { isTask } from '../types/todo'
-import type { Task } from '../types/todo'
+import { todoService } from '../setup/todo'
+import { collectTags } from '../domain/todoRules'
+import type { Task, TaskInput } from '../domain/todo'
+import type { SaveResult } from '../application/todoService'
 
-export const useTodoStore = defineStore(
-  'todo',
-  () => {
-    const tasks = ref<Task[]>([])
-    const nextId = ref(1)
+export const useTodoStore = defineStore('todo', () => {
+  const userStore = useUserStore()
+  const tasks = ref<Task[]>([])
 
-    const userStore = useUserStore()
+  watch(
+    () => userStore.currentUserId,
+    (userId) => {
+      tasks.value = userId ? todoService.loadTasks(userId) : []
+    },
+    { immediate: true }
+  )
 
-    // Все операции работают только с задачами текущего пользователя
-    const userTasks = computed(() =>
-      tasks.value.filter((task) => task.userId === userStore.currentUserId)
-    )
-    const doneCount = computed(
-      () => userTasks.value.filter((task) => task.done).length
-    )
+  const doneCount = computed(
+    () => tasks.value.filter((task) => task.done).length
+  )
+  const tags = computed(() => collectTags(tasks.value))
 
-    function findTask(id: number): Task | null {
-      return userTasks.value.find((task) => task.id === id) ?? null
-    }
-
-    function addTask(title: string): Task | null {
-      const userId = userStore.currentUserId
-      if (!userId) return null
-
-      const id = nextId.value
-      tasks.value.push({
-        id,
-        userId,
-        title,
-        done: false,
-        createdAt: new Date().toISOString()
-      })
-      nextId.value += 1
-      return findTask(id)
-    }
-
-    function renameTask(id: number, title: string): Task | null {
-      const task = findTask(id)
-      if (task) task.title = title
-      return task
-    }
-
-    function toggleTask(id: number): Task | null {
-      const task = findTask(id)
-      if (task) task.done = !task.done
-      return task
-    }
-
-    function removeTask(id: number): Task | null {
-      const task = findTask(id)
-      if (task) tasks.value = tasks.value.filter((item) => item !== task)
-      return task
-    }
-
-    function sanitize(): void {
-      const loaded: unknown = tasks.value
-      tasks.value = Array.isArray(loaded) ? loaded.filter(isTask) : []
-
-      const maxId = tasks.value.reduce((max, task) => Math.max(max, task.id), 0)
-      const storedNext: unknown = nextId.value
-      nextId.value =
-        typeof storedNext === 'number' &&
-        Number.isInteger(storedNext) &&
-        storedNext > maxId
-          ? storedNext
-          : maxId + 1
-    }
-
-    return {
-      tasks,
-      nextId,
-      userTasks,
-      doneCount,
-      findTask,
-      addTask,
-      renameTask,
-      toggleTask,
-      removeTask,
-      sanitize
-    }
-  },
-  {
-    persist: {
-      pick: ['tasks', 'nextId'],
-      afterHydrate: ({ store }) => {
-        store.sanitize()
-      }
-    }
+  function findTask(id: string): Task | null {
+    return tasks.value.find((task) => task.id === id) ?? null
   }
-)
+
+  function applySave(result: SaveResult): SaveResult {
+    if (result.ok) tasks.value = result.tasks
+    return result
+  }
+
+  function addTask(input: TaskInput): SaveResult {
+    const userId = userStore.currentUserId
+    if (!userId) {
+      return { ok: false, errors: { title: 'Войдите, чтобы добавлять задачи' } }
+    }
+    return applySave(todoService.createTask(userId, input))
+  }
+
+  function updateTask(id: string, input: TaskInput): SaveResult {
+    const userId = userStore.currentUserId
+    if (!userId) {
+      return { ok: false, errors: { title: 'Войдите, чтобы изменять задачи' } }
+    }
+    return applySave(todoService.updateTask(userId, id, input))
+  }
+
+  function toggleTask(id: string): Task | null {
+    const userId = userStore.currentUserId
+    const task = findTask(id)
+    if (!userId || !task) return null
+    const result = todoService.setDone(userId, id, !task.done)
+    tasks.value = result.tasks
+    return result.task
+  }
+
+  function removeTask(id: string): Task | null {
+    const userId = userStore.currentUserId
+    if (!userId) return null
+    const result = todoService.removeTask(userId, id)
+    tasks.value = result.tasks
+    return result.task
+  }
+
+  return {
+    tasks,
+    doneCount,
+    tags,
+    findTask,
+    addTask,
+    updateTask,
+    toggleTask,
+    removeTask
+  }
+})
