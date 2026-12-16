@@ -1,0 +1,26 @@
+@use '../utils' as *;
+
+.priority {
+  display: inline-flex;
+  align-items: center;
+  gap: rem(6px);
+  padding: rem(1px) rem(8px);
+  border: 1px solid currentColor;
+  border-radius: rem(12px);
+  font-size: rem(13px);
+  font-weight: 600;
+
+  &::before {
+    content: '';
+    width: rem(8px);
+    height: rem(8px);
+    border-radius: $radius-round;
+    background-color: currentColor;
+  }
+
+  @each $level in 0, 1, 2, 3 {
+    &--#{$level} {
+      color: var(--color-priority-#{$level});
+    }
+  }
+}
