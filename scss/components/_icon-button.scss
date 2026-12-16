@@ -9,7 +9,9 @@
   border-radius: $radius-sm;
   background: none;
   color: var(--color-text-muted);
-  transition: background-color $transition-fast, color $transition-fast;
+  transition:
+    background-color $transition-fast,
+    color $transition-fast;
 
   &:hover {
     background-color: var(--color-surface-hover);

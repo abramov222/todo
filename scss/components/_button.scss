@@ -10,7 +10,9 @@
   font-weight: 600;
   white-space: nowrap;
   text-decoration: none;
-  transition: background-color $transition-fast, border-color $transition-fast;
+  transition:
+    background-color $transition-fast,
+    border-color $transition-fast;
 
   &__icon {
     @include stroke-icon(18px);

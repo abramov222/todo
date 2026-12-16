@@ -11,7 +11,11 @@
     padding: rem(28px) rem(20px);
     border-radius: $radius-lg;
     background:
-      radial-gradient(circle at 100% 0, var(--color-surface-hover), transparent 60%),
+      radial-gradient(
+        circle at 100% 0,
+        var(--color-surface-hover),
+        transparent 60%
+      ),
       var(--color-surface);
     box-shadow: $shadow-card;
 
